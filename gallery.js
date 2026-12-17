@@ -1,10 +1,34 @@
 const feature = document.querySelector('#feature');
 const viewer = document.querySelector('dialog');
-function photo([file, description]) {
+function loadPreview(image) {
+  if (!image.hasAttribute('src')) image.src = image.dataset.preview;
+}
+
+const nearby = !feature && 'IntersectionObserver' in window
+  ? new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        loadPreview(entry.target);
+        nearby.unobserve(entry.target);
+      }
+    }, {rootMargin: '450px 0px'})
+  : null;
+
+function photo([file, description], full = false) {
   const image = new Image();
   if (dimensions[file]) image.style.aspectRatio = dimensions[file].join(" / ");
   image.alt = description;
-  image.src = 'web-images/' + file;
+  image.decoding = 'async';
+  if (full) {
+    image.src = 'web-images/' + file;
+  } else {
+    image.dataset.preview = 'previews/' + file.replace(/\.jpg$/i, '.webp');
+    if (nearby) nearby.observe(image);
+    else if (!feature) {
+      image.loading = 'lazy';
+      loadPreview(image);
+    }
+  }
   return image;
 }
 function shuffled(items) {
@@ -35,7 +59,7 @@ viewer.append(credit);
   function show(index) {
     position = (index + current.length) % current.length;
     credit.textContent = current[position][2] || "";
-    viewer.querySelector('img').replaceWith(photo(current[position]));
+    viewer.querySelector('img').replaceWith(photo(current[position], true));
   }
   for (const {title, photos} of (feature ? [{ photos: homepagePhotos() }] : albums)) {
     if (!photos.length) continue;
@@ -59,7 +83,6 @@ viewer.append(credit);
     photos.forEach((item,index) => {
       const button = document.createElement('button');
       const image = photo(item);
-      image.loading = title === 'Sports' ? 'eager' : 'lazy';
       button.append(image);
       button.onclick = () => {
         current = photos;

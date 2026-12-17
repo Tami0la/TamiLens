@@ -18,7 +18,7 @@
     slides.forEach(slide => {
       const offset = Array.prototype.indexOf.call(track.children, slide);
       slide.inert = offset >= visible;
-      if (offset <= visible || offset === slides.length - 1) slide.firstChild.loading = 'eager';
+      if (offset <= visible || offset === slides.length - 1) loadPreview(slide.firstChild);
     });
   }
   async function move(direction) {
